@@ -29,7 +29,7 @@
 #       四个开机/板级脚本、fit 工具）来自 AGS21 设备树与板级配置，
 #       锚点已在 ImmortalWrt openwrt-25.12 分支上逐一核对过。
 #    4) LuCI 默认主题是 Argon（luci-theme-argon + luci-app-argon-config，
-#       bootstrap 留作备用），另装 miniupnpd + luci-app-upnp 提供 UPnP。
+#       bootstrap 留作备用），另装 miniupnpd-nftables + luci-app-upnp 提供 UPnP。
 # ============================================================================
 set -euo pipefail
 
@@ -404,8 +404,8 @@ REQUIRED_CONF=(
 	'CONFIG_PACKAGE_luci-theme-argon=y'
 	'CONFIG_PACKAGE_luci-app-argon-config=y'
 	'CONFIG_PACKAGE_luci-theme-bootstrap=y'
-	# ---- UPnP：miniupnpd + 界面 ----
-	'CONFIG_PACKAGE_miniupnpd=y'
+	# ---- UPnP：miniupnpd-nftables + 界面 ----
+	'CONFIG_PACKAGE_miniupnpd-nftables=y'
 	'CONFIG_PACKAGE_luci-app-upnp=y'
 	# ---- 应用：WireGuard ----
 	'CONFIG_PACKAGE_kmod-wireguard=y'
