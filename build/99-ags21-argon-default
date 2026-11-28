@@ -1,0 +1,29 @@
+#!/bin/sh
+# ============================================================================
+#  AGS21：把 LuCI 默认主题设成 Argon
+#  装机位置：/etc/uci-defaults/99-ags21-argon-default
+#  执行时机：/etc/init.d/boot 在 S10boot 阶段执行 /etc/uci-defaults/* ，
+#            早于 LuCI 起服务；脚本返回 0 后会被记进 applied 并删掉，
+#            于是每刷一次镜像只跑一次（和 99-ags21-port-rename 同一个机制）。
+#
+#  做法：只在当前主题还是出厂默认（bootstrap / 未设置）时才改成 argon。
+#  这样手动在 LuCI 里换过别的主题不会被一次保留配置升级悄悄改回去。
+#  注意：保留配置升级时这个脚本会随新镜像重新出现、再跑一次 ——
+#  上面那条守卫保证它只在主题仍是默认时才动手。
+# ============================================================================
+
+current="$(uci -q get luci.main.mediaurlbase 2>/dev/null)"
+
+case "$current" in
+	""|/luci-static/bootstrap)
+		uci -q set luci.main.mediaurlbase=/luci-static/argon
+		uci -q commit luci
+		echo "ags21-argon-default: LuCI 默认主题 bootstrap -> argon"
+		logger -t ags21-argon-default "LuCI 默认主题 bootstrap -> argon" 2>/dev/null
+		;;
+	*)
+		# 已经是 argon，或用户自己换过别的主题，不动
+		;;
+esac
+
+exit 0
