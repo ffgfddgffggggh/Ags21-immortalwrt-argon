@@ -117,10 +117,13 @@ CONFIG_PACKAGE_luci-theme-argon=y
 CONFIG_PACKAGE_luci-app-argon-config=y
 CONFIG_PACKAGE_luci-theme-bootstrap=y
 
-# --- UPnP：miniupnpd + LuCI 界面 ---
-# miniupnpd 是 UPnP IGD / PCP / NAT-PMP 守护进程（feeds/packages/net），
+# --- UPnP：miniupnpd-nftables + LuCI 界面 ---
+# miniupnpd 在 ImmortalWrt 25.12 里是变体包，没有叫 miniupnpd 的本体，
+# 只有 miniupnpd-iptables / miniupnpd-nftables 两个变体（Provides: miniupnpd）。
+# 写 CONFIG_PACKAGE_miniupnpd=y 会被 make defconfig 静默丢掉，
+# 必须写变体名。选 nftables 变体（默认变体，对应 25.12 的 firewall4）。
 # luci-app-upnp 是它的 LuCI 界面（本身就依赖 miniupnpd，这里显式写上）。
-CONFIG_PACKAGE_miniupnpd=y
+CONFIG_PACKAGE_miniupnpd-nftables=y
 CONFIG_PACKAGE_luci-app-upnp=y
 
 # --- ddns-go / homeproxy / sing-box：用户说不用（2026-11-28），已排除 ---
