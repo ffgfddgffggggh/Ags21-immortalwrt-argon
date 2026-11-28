@@ -1,0 +1,151 @@
+# ============================================================================
+#  AGS21 ImmortalWrt config seed
+#
+#  ci/ci-build-immortalwrt.sh copies this file verbatim into
+#  immortalwrt/.config, then lets `make defconfig` expand it into the full
+#  several-thousand-line config.
+#  To add packages or change options, edit HERE -- never the generated .config.
+#
+#  NOTE: keep this file pure ASCII. It is fed straight to the Kconfig parser
+#  and the runner's locale may be C. For what each line means (in Chinese),
+#  see README.md.
+#
+#  本版要点：
+#  - ddns-go / luci-app-ddns-go / luci-app-homeproxy / sing-box：用户说不用
+#    （2026-11-28），已排除，不编进固件。
+#  - CONFIG_PACKAGE_autocore=y：首页「温度」「CPU 使用率」的数据来源。
+#  - LuCI 默认主题是 Argon（luci-theme-argon + luci-app-argon-config），
+#    bootstrap 保留作备用；默认主题切换见 build/99-ags21-argon-default。
+#  - UPnP：miniupnpd + luci-app-upnp。
+# ============================================================================
+
+# --- target platform: mediatek / filogic (MT7981, MT7986 ... WiFi6 SoCs) ---
+CONFIG_TARGET_mediatek=y
+CONFIG_TARGET_mediatek_filogic=y
+
+# --- select exactly one device: AGS21 ---
+# DEVICE_ direct-select syntax, i.e. the menuconfig "Target Devices" checkbox.
+# Side effect: DEVICE_PACKAGES (the kmod-mt7915e / mt7981-wo-firmware list in
+# filogic.mk) will NOT show up as CONFIG_PACKAGE_xxx=y here. That is correct --
+# include/image.mk passes them via CONFIG_TARGET_DEVICE_PACKAGES_<target>_<device>.
+# So "kmod-mt7915e is missing from .config" is not a sign the config failed.
+CONFIG_TARGET_mediatek_filogic_DEVICE_aigo_ags21=y
+
+# --- rootfs partition size: 448 MB ---
+# DO NOT change casually. filogic.mk has:
+#     IMAGE_SIZE := $(shell expr 64 + $(CONFIG_TARGET_ROOTFS_PARTSIZE))m
+# 448 gives 512 MiB, which is exactly the production partition (448M@64M) of
+# the device's official GPT. Change it and IMAGE_SIZE stops matching the GPT
+# layout, and sysupgrade will write out of range.
+CONFIG_TARGET_ROOTFS_PARTSIZE=448
+
+# --- ccache ---
+# The whole point of running this in CI. When only a line of the DTS changes,
+# already-compiled units are reused and the build drops from hours to minutes.
+# The workflow handles saving/restoring the cache directory.
+CONFIG_CCACHE=y
+
+# --- LuCI web UI ---
+# `luci` is a metapackage: it pulls in luci-base, luci-mod-admin-full,
+# luci-mod-network/-status/-system, luci-app-firewall,
+# luci-app-package-manager and luci-theme-bootstrap.
+CONFIG_PACKAGE_luci=y
+
+# uhttpd + px5g, i.e. the web server and a self-signed cert -> HTTPS on 443.
+CONFIG_PACKAGE_luci-ssl=y
+
+# --- LuCI UI language: Simplified Chinese ---
+# GOTCHA (measured, not guessed): writing
+#     CONFIG_PACKAGE_luci-i18n-base-zh-cn=y
+# alone does NOT work -- `make defconfig` silently drops it. LuCI generates
+# those symbols with
+#     default LUCI_LANG_zh_Hans||(ALL&&m)
+# so the language switch below is what actually selects the translation
+# packages. Switching it on pulls in luci-i18n-base-zh-cn,
+# luci-i18n-firewall-zh-cn and luci-i18n-package-manager-zh-cn automatically.
+CONFIG_LUCI_LANG_zh_Hans=y
+
+# --- on-device apk repository list ---
+# CONFIG_PER_FEED_REPO=y makes each feed a separate repository entry under
+# /etc/apk/repositories.d/. With the FEED_* switches off (the default when the
+# seed does not mention them), a freshly flashed box has no package sources at
+# all and `apk add` cannot fetch anything. Turn them on so extra packages
+# can still be installed after flashing.
+CONFIG_PER_FEED_REPO=y
+CONFIG_FEED_packages=y
+CONFIG_FEED_luci=y
+CONFIG_FEED_routing=y
+CONFIG_FEED_telephony=y
+CONFIG_FEED_video=y
+
+# ============================================================================
+#  Keep the block below in sync with REQUIRED_CONF in
+#  build/build-ags21-immortalwrt.sh.
+#  Two places, same list -- change one, change the other.
+# ============================================================================
+
+# --- autocore: temperature / CPU usage data for the status overview page ---
+# ImmortalWrt's luci-mod-status already shows these two rows inside the
+# "System" panel (rpc getTempInfo / getCPUUsage). The data comes from
+# autocore's /sbin/tempinfo and /sbin/cpuinfo. Without autocore the rows
+# show '?'. This replaces the OpenWrt version's 10_system.js injection
+# (build/ags21-status-rows.js) and the luci-app-ags21-dashboard ACL package.
+CONFIG_PACKAGE_autocore=y
+
+# --- WireGuard ---
+# All from the feeds. luci-proto-wireguard renders its config QR code
+# client-side (luci-lib-uqr), so qrencode is NOT needed.
+CONFIG_PACKAGE_kmod-wireguard=y
+CONFIG_PACKAGE_wireguard-tools=y
+CONFIG_PACKAGE_luci-proto-wireguard=y
+# NOTE: there is deliberately NO luci-i18n-wireguard-zh-cn line here. That
+#   symbol does not exist: luci-proto-wireguard ships no po/ directory, so
+#   no i18n package is generated for it, and writing the line would just make
+#   defconfig drop it silently. WireGuard's Chinese strings come from
+#   luci-base's base.po (domain "base"), which the zh_Hans switch already
+#   selects. The build script re-reads .config right after defconfig and
+#   aborts if any REQUIRED_CONF entry went missing, so mistakes like this are
+#   caught at configure time instead of after flashing.
+
+# --- LuCI 默认主题：Argon（bootstrap 留作备用） ---
+# luci-theme-argon 是 Argon 主题本体（feeds/luci/themes），
+# luci-app-argon-config 是它的设置页（依赖 luci-theme-argon）。
+# bootstrap 显式保留：万一 Argon 出问题，LuCI 里还能切回默认主题。
+# 默认主题的切换由 build/99-ags21-argon-default 在首启执行
+# （uci set luci.main.mediaurlbase=/luci-static/argon）。
+CONFIG_PACKAGE_luci-theme-argon=y
+CONFIG_PACKAGE_luci-app-argon-config=y
+CONFIG_PACKAGE_luci-theme-bootstrap=y
+
+# --- UPnP：miniupnpd + LuCI 界面 ---
+# miniupnpd 是 UPnP IGD / PCP / NAT-PMP 守护进程（feeds/packages/net），
+# luci-app-upnp 是它的 LuCI 界面（本身就依赖 miniupnpd，这里显式写上）。
+CONFIG_PACKAGE_miniupnpd=y
+CONFIG_PACKAGE_luci-app-upnp=y
+
+# --- ddns-go / homeproxy / sing-box：用户说不用（2026-11-28），已排除 ---
+# （原先这里直接打开 ddns-go、luci-app-ddns-go、luci-app-homeproxy、sing-box；
+#  sing-box 的 with_acme / with_dhcp 相关选项也不用。）
+# 下面几行通用包（kmod-nf-*/kmod-tun、firewall4、ucode-mod-digest/math）
+# 是网络/防火墙的基础包，保留；它们不拉 homeproxy/sing-box。
+CONFIG_PACKAGE_kmod-nf-conntrack-netlink=y
+CONFIG_PACKAGE_kmod-nft-tproxy=y
+CONFIG_PACKAGE_kmod-nft-socket=y
+CONFIG_PACKAGE_kmod-tun=y
+CONFIG_PACKAGE_kmod-inet-diag=y
+CONFIG_PACKAGE_firewall4=y
+CONFIG_PACKAGE_ucode-mod-digest=y
+# ucode-mod-math：LuCI 的 ucode 脚本会用到 math 模块（例如 isnan、rand），
+# 但上游 LUCI_DEPENDS 不一定声明它。显式写一行，免得哪天 luci-base
+# 不再顺带带上它，某些 LuCI 功能悄悄报错。
+CONFIG_PACKAGE_ucode-mod-math=y
+
+# --- qrencode: command-line QR tool ---
+# NOTE: LuCI's WireGuard page renders its QR codes fully client-side via
+# luci-lib-uqr (micro QR, SVG), so qrencode is NOT needed for that. This adds
+# the /usr/bin/qrencode binary for scripts/terminal use. QRENCODE_PNG=y enables
+# `-o file.png` output (pulls in libpng); drop that line if PNG is not wanted --
+# qrencode still emits ANSI/UTF8/SVG without it.
+CONFIG_PACKAGE_libqrencode=y
+CONFIG_QRENCODE_PNG=y
+CONFIG_PACKAGE_qrencode=y
