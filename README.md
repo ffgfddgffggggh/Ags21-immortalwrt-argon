@@ -10,7 +10,7 @@ LED 全错、多出空网口、机型显示 CMCC。
 和开机/板级脚本随仓库一起提供。
 
 和基础版（同一设备、同一版本、不带 Argon）的区别只有两处：LuCI 默认主题
-换成 **Argon**，以及装了 **UPnP**（miniupnpd + 界面）。其余配置相同：
+换成 **Argon**，以及装了 **UPnP**（miniupnpd-nftables + 界面）。其余配置相同：
 ddns-go、homeproxy、sing-box **不装**。
 
 ---
@@ -22,7 +22,7 @@ ddns-go、homeproxy、sing-box **不装**。
   还能在 LuCI 里切回去。默认主题的切换由 `build/99-ags21-argon-default`
   在首次开机执行（`uci set luci.main.mediaurlbase=/luci-static/argon`），
   只在当前主题还是出厂默认时才改，手动换过的主题不会被它改回去。
-- **UPnP**（`miniupnpd` + `luci-app-upnp` 界面），支持 IGD / PCP / NAT-PMP。
+- **UPnP**（`miniupnpd-nftables` + `luci-app-upnp` 界面），支持 IGD / PCP / NAT-PMP。
 - 首页「温度」「CPU 使用率」两行：ImmortalWrt 的 `luci-mod-status` **自带**
   这两行（数据来自 `autocore` 的 `/sbin/tempinfo`、`/sbin/cpuinfo`），
   所以本版不用注入补丁、不用额外的 ACL 包，只要把 `autocore` 选进固件就行。
@@ -76,7 +76,7 @@ bash $B/build-ags21-immortalwrt.sh
 
 - **LuCI 网页界面**，走 HTTPS（`luci-ssl` = uhttpd + px5g 自签证书），
   默认主题 **Argon**（bootstrap 备用）
-- **UPnP**（`miniupnpd` + `luci-app-upnp`）
+- **UPnP**（`miniupnpd-nftables` + `luci-app-upnp`）
 - **简体中文界面**（`CONFIG_LUCI_LANG_zh_Hans=y` 那个语言开关；
   注意：直接写 `CONFIG_PACKAGE_luci-i18n-base-zh-cn=y` 是**没用的**，
   `make defconfig` 会默默把它丢掉 —— 那个符号的默认值被 LuCI 生成成
@@ -143,7 +143,7 @@ saveenv
 | filogic.mk / 02_network / platform.sh | 3 处补丁（锚点已在 ImmortalWrt 树上核对） |
 | 10_system.js 注入「温度」「CPU」 | **无**（ImmortalWrt 自带，靠 autocore） |
 | LuCI 主题 | **Argon 默认**（`luci-theme-argon` + `luci-app-argon-config`），bootstrap 备用 |
-| UPnP | **有**（`miniupnpd` + `luci-app-upnp`） |
+| UPnP | **有**（`miniupnpd-nftables` + `luci-app-upnp`） |
 | ddns-go / luci-app-ddns-go | **不装**（用户决定不用） |
 | luci-app-homeproxy / sing-box | **不装**（用户决定不用） |
 | WireGuard / 中文 / qrencode | 有（相同） |
